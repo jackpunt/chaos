@@ -136,8 +136,14 @@ export class ResearchCell extends NamedContainer {
   // pa (row-phase), a (row-phase)
   // first light them both; pay priceToken; (a-> are you sure?)
   // then light only aux (); pay to bank;
-  // pon: after_primary; aon=after_aux
+  // pcb: after_primary; acb=after_aux
   // TODO: confirm ability to pay before activating?
+  /**
+   *
+   * @param faction
+   * @param pcb primary callback; defined if primary is to be enabled
+   * @param acb aux callback; defined iff auxillary is to be enabled
+   */
   activateForAction(faction: Faction, pcb?: CB, acb?: CB) {
     const panel = faction.player.gamePlay.table.neutralPanel; // faction.player.panel;
     // console.log(stime(this, `.activateForAction(${this.pName}):`), !!pcb, !!acb, faction.name);
@@ -224,11 +230,10 @@ export class ResearchCell extends NamedContainer {
     return { p, pv, hv };
   }
 
-  /** enable doing primary action for this phase at this level; pay Bank/Pricer */
+  /** Do primary action for this phase at this level; pay Bank/Pricer */
   primary(faction: Faction, cb: CB = () => {}) {
     this.pButton.activate(false); // redundant? see above: activateForAction
     const player = faction.player;
-    const gamePlay = player.gamePlay;
     const pt = this.getPriceToken(faction);
     console.log(stime(this, `.primary(${faction.name}) ${this.pName}: ${this.ps}`));
     // pt.facId gets the primary action for free:
@@ -403,7 +408,7 @@ export class ResearchCell extends NamedContainer {
 
 export class RC_Button extends UtilButton {
   bgColor0 = 'rgba(200, 200, 200, 0.3)';
-  bgColorX = 'rgba(255, 200, 200, 0.3)';
+  bgColorX = 'rgba(240, 3, 3, 0.43)';
   // activate('x') uses alternate color
   override activate(active?: (boolean | 'x'), vis?: boolean, update?: boolean): this {
     this.paint((active == 'x') ? this.bgColorX : this.bgColor0);

@@ -185,11 +185,11 @@ export const upgradeProdTokenIds = ['%E2', 'R4', 'G2_R1', 'E6', 'E3_C', 'R2_C', 
 /** ProdButton is the baseShape of a ProdToken */
 class ProdButton extends UtilButton {
 
-  override activate(active?: boolean, vis = true, update?: boolean): this {
+  override activate(active?: boolean, vis = true, update = (vis !== this.visible)): this {
     this.scaleX = this.scaleY = (active ? 1.5 : 1.0);
-    super.activate(active, vis, true);
+    super.activate(active, vis, false);
     (this.parent as ProdToken)?.updateCache();
-    this.stage?.update();
+    if (update) this.stage?.update();
     return this
   }
 }

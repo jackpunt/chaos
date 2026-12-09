@@ -197,6 +197,7 @@ export class GamePlay extends GamePlayLib {
   // Move: Aux: select Leader card to upgrade (& pay gem). [10/6]
   // Move: Dropship on Mtn [10/12]
   // Move: Dropship (MP > 0); decrement MP; Load & Unload (MP or end of Move) [10/13]
+  // Move: Dropship unload at end of Move
   // Move: doImmediate('U')
   // Combat: choose opponent, (enable Ochara) [10/23]
   // Combat: choose wheel, card; commit --> reveal

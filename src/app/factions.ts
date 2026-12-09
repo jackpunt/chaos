@@ -1,7 +1,7 @@
 import { arrayN, removeEltFromArray, S, stime, type Constructor } from "@thegraid/common-lib";
 import { CenterText, CircleShape, NamedContainer, type Paintable } from "@thegraid/easeljs-lib";
 import type { DisplayObject, Graphics } from "@thegraid/easeljs-module";
-import { H, type DragContext, type HexDir, type IHex2, type Phase, type Table } from "@thegraid/hexlib";
+import { H, type DragContext, type HexDir, type IHex2, type Phase, type Table, type Tile } from "@thegraid/hexlib";
 import type { ChaosHex2 as Hex2 } from "./chaos-hex";
 import { BONUS, ChaosTile, FactionOnTile, FAME_BONUS, HARVEST, HexPair } from "./chaos-tile";
 import type { Foundation } from "./foundation";
@@ -265,10 +265,12 @@ export class Faction {
       // in Discovery phase: if primary action advances Discovery --> advance auxillary
       const mcb = primary
         ? () => {
-          const { level: nlevel, researchCell: rc1 } = this.researchLevelOfPhase[pName];
-          if (rc1 != rc0) {
-            rc0.aButton.activate(false);                    // disable orig Aux-Discovery
-            rc1.activateForAction(this, undefined, () => {}); // enable new Aux-Discovery
+          if (pName == 'Discovery') {
+            const { level: nlevel, researchCell: rc1 } = this.researchLevelOfPhase[pName];
+            if (rc1 != rc0) {
+              rc0.aButton.activate(false);                    // disable orig Aux-Discovery
+              rc1.activateForAction(this, undefined, () => {}); // enable new Aux-Discovery
+            }
           }
           this.deactivateDiscovery(cb);
         }
@@ -355,40 +357,45 @@ export class Faction {
     this.setBuildingDoneButtons(); // recursive loop until all BuildActions used and panel doneButton clicked.
   }
 
-  offerHarvestActions(hv: number, cb: CB) {
-    // enable UtilButton on each Tile where faction has harvest-enabled ChaosBuilding
-    const allHarvest = !!this.player.panel.foundations['harvest'].hex?.isOnMap;
+  /** return all Tile/Regions where this Faction can Harvest */
+  allHarvestTiles() {
+    const allHarvest = !!this.player.panel.foundations['harvest'].hex?.isOnMap; // ubiquitous Harvest Foundation
     const hfot = this.player.fotPresence.filter(fot => fot.tile.isBase || (allHarvest ? fot.buildings.length > 0 : fot.buildings.find(b => b.Aname.startsWith('F'))))
-    let hdone = 0;
-    const enableHarvest = (fot: FactionOnTile) => {
-      const pToken = fot.tile.prodToken, ptb = pToken.baseShape;
-      pToken.gamePlay.table.dragger.stopDragable(pToken);   // forever on its Tile; removeEventListeners
-      pToken.gamePlay.table.dragger.stopDragable(fot.tile);  // forever on its Hex; removeEventListeners
+    return hfot.map(fot => fot.tile)
+  }
+
+  offerHarvestActions(hv: number, cb: CB) {
+    // enable UtilButton on each Tile where Faction has harvest-enabled ChaosBuilding
+    const htiles = this.allHarvestTiles();
+    const dragger = this.player.gamePlay.table.dragger;
+    const enableHarvest = (tile: ChaosTile) => {
+      const pToken = tile.prodToken; {
+        dragger.stopDragable(pToken);   // forever on its Tile; removeEventListeners
+        dragger.stopDragable(tile);     // forever on its Hex; removeEventListeners
+      }
+      const ptb = pToken.baseShape;
       const clickToHarvest = (evt: Object) => {
-        ptb.activate(false);
+        ptb.activate(false, true);
         this.doImmediateBonus(pToken.harvest, checkHarvestDone);
       }
-      ptb.on(S.click, clickToHarvest, true);
+      ptb.on(S.click, clickToHarvest, this, true);
       ptb.activate(true);
     }
+    let hdone = 0;
     const checkHarvestDone = () => {
-      if (++hdone < hv) return;
-      disableAllHarvest();
-      cb();
+      if (++hdone >= hv) {
+        htiles.forEach(tile => {
+          tile.prodToken.baseShape.activate(false, true, false)
+          tile.prodToken.baseShape.removeAllEventListeners(S.click); // un-invoked one-shot listeners
+        })
+        htiles[0].stage?.update();
+        cb();
+      }
       return;
     }
 
-    const disableAllHarvest = () => {
-      hfot.forEach(fot => {
-        const pToken = fot.tile.prodToken, ptb = pToken.baseShape;
-        ptb.activate(false)
-      })
-    }
-
     // enableAllHarvest:
-    hfot.forEach(fot => {
-      enableHarvest(fot)
-    })
+    htiles.forEach(tile => enableHarvest(tile))
   }
 
   // Discovery: En, Gn, Rn, C, (place) F, PT, UT;
@@ -650,10 +657,6 @@ class Dropship extends ChaosMeeple {
     this._toMark = this.fromMark = this.edgeMarkPool[0]; // initialize to any non-null EdgeMark
   }
 
-  isOnHex(hex: Hex2) {
-    return this.edge.includes(hex);
-  }
-
   override makeShape(size?: number): Paintable {
     return new class DropshipShape extends PathShapeMeeple {
       override strokec = '';
@@ -674,15 +677,24 @@ class Dropship extends ChaosMeeple {
     }()
   }
 
+  isOnHex(hex: Hex2) {
+    return this.edge.includes(hex);
+  }
+
+  /** Tiles/Regions to which this dropship is adjacent */
+  get adjacentTiles() {
+    return this.edge?.map(hex => hex.ctile!) ?? [];  // ASSERT: edge is between 2 ChaosTile
+  }
+
   strengthInRegion(region: ChaosTile): [number, string] {
-    if (!this.edge?.map(hex => hex.ctile).includes(region)) return [0, '']; // not in region
+    if (!this.adjacentTiles.includes(region)) return [0, '']; // not in region
     const str = (this.player.faction.attributes['tactical']?.upgraded ? 4 : 2)
     const txt = `Dropship: ${str}`;
     return [str, txt]
   }
 
   defenceInRegion(region: ChaosTile): [number, string] {
-    if (!this.edge?.map(hex => hex.ctile).includes(region)) return [0, '']; // not in region
+    if (!this.adjacentTiles.includes(region)) return [0, '']; // not in region
     const def = (this.player.faction.attributes['tactical']?.upgraded ? 2 : 1)
     const txt = `Dropship: ${def}`;
     return [def, txt]
@@ -801,6 +813,23 @@ export class Circadian extends Faction {
     this.dropship  = new Dropship(`DropShip`, this.player);
   }
 
+  override allHarvestTiles(): ChaosTile[] {
+    const htiles = super.allHarvestTiles();
+    // if both dropship adjacent tiles are not in htiles:
+    // add listener to each that will disable the other (or both) when either is clicked
+    const special = this.dropship.adjacentTiles.filter(tile => !htiles.includes(tile))
+    if (special.length == 2) {
+      // set this click listener *before* the listener set by super.offerHarvestActions
+      // _dispatchEvent gets arr = _listeners[type].slice() *before* we set _listeners[type] = null
+      const disable = () => special.forEach(tile => {
+        tile.prodToken.baseShape.activate(false, true, false);
+        tile.prodToken.baseShape.removeAllEventListeners(S.click); // un-invoked one-shot listeners
+      });
+      special.forEach(tile => tile.prodToken.baseShape.on(S.click, disable, this, true))
+    }
+    return [...htiles, ...special];
+  }
+
   // block Circadian Base from all adjacent tiles: (cosmetic; Circadian 'Base' is not accessible)
   // Circadian DropShip parks on an edge between Regions;
   // Circadian Base has TeleGraphic tunnels to each adjacent Region of DropShip.
@@ -845,7 +874,10 @@ class AI extends Faction {
 class Zcharo extends Faction {
   up_rc?: ResearchCell;  // deactivate this cell
 
-  override offerPrimaryAndAux(pName: PricePhase, activate?: boolean): void {
+  // TODO: fix -- Discovery, use uplevel -> Harvest sets aux-harvest!
+  // offerDiscoveryAction(true, ..) ??
+
+  override offerPrimaryAndAux(pName: PricePhase, activate = true): void {
     const { phaseRow, level } = this.researchLevelOfPhase[pName];
     const myPrice = this.player.gamePlay.gameState.priceToken(pName)?.player == this.player;
     if (activate && myPrice && (level < phaseRow.length - 1) && !!TP.upLevelForZcharo) {

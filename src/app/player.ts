@@ -198,13 +198,13 @@ export class Player extends PlayerLib {
   }
 
   /** return true if player.facId has FoT with fighters, leaders or buildings */
-  isOnTile(ctile?: ChaosTile, fot = ctile?.hasFoT(this.facId)) {
+  isOnTile(ctile?: ChaosTile, fot = ctile?.hasFoT?.(this.facId)) {
     return fot && fot.isOccupied;
   }
 
   /** true if Player has presence on Hex, includes player's Base */
   isOnHex(hex: Hex2) {
-    return this.isOnTile(hex.ctile) ||(hex.ctile?.isBase && hex.ctile.player == this)
+    return this.isOnTile(hex.ctile) || (hex.ctile?.isBase && hex.ctile.player == this)
   }
 
 
