@@ -49,6 +49,10 @@ export class GamePlay extends GamePlayLib {
   playerByFacId(facId: FactionId) {
     return this.allPlayers.find(plyr => (plyr.facId == facId))
   }
+  // override for type Player:
+  override forEachPlayer(f: (p: Player, index: number, players: Player[]) => void) {
+    this.allPlayers.forEach((p, index, players) => f(p, index, players));
+  }
 
   override get curPlayer() { return super.curPlayer as Player; }
   override set curPlayer(plyr: Player) { this._curPlayer = plyr; } // proforma, must reassert the setter!

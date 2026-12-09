@@ -96,7 +96,7 @@ export class GameState extends GameStateLib {
 
   tokenOnPhase: Partial<Record<PriceName, PriceToken>> = {};
   priceToken(pName: PricePhase | PriceName) {
-    return (pName == 'Move') ? this.tokenOnPhase.MoveFirst || this.tokenOnPhase.MoveLast : this.tokenOnPhase[pName];
+    return (pName == 'Move') ? (this.tokenOnPhase.MoveFirst ?? this.tokenOnPhase.MoveLast) : this.tokenOnPhase[pName];
   }
 
   constructor(gamePlay: GamePlay) {
@@ -146,7 +146,7 @@ export class GameState extends GameStateLib {
   /** (phasePricer or gunPlayer).index */
   phaseLeader(phase: PhaseName) {
     // facId: "SetPrices" "Combat", "Income", "Relic" --> gunPlayer
-    const facId = (phase == "Move") ? this.firstMover() : this.priceToken(phase as PricePhase)?.facId;
+    const facId = (phase == 'Move') ? this.firstMover() : this.priceToken(phase as PricePhase)?.facId;
     const plyr = this.playerByFacId[facId!] ?? this.gunPlayer;
 
     console.log(stime(this, `.phaseLeader: ${phase} --> ${plyr.index}: ${plyr.facName}`));
@@ -213,7 +213,7 @@ export class GameState extends GameStateLib {
 
   // provide common default label:
   override doneButton(label = `${this.state.Aname}:\n${this.curPlayer.facName}`, color?: string, afterPopup?: () => void) {
-    return super.doneButton(label);
+    return super.doneButton(label, color, afterPopup);
   }
 
   yesDone = () => { setTimeout(() => this.done(true), 50); }
@@ -277,8 +277,8 @@ export class GameState extends GameStateLib {
         const plyr = this.curPlayer, baseTile = plyr.panel.baseTile;
         baseTile.moveCounter.value = 0;
         plyr.faction.moveFaction(2); // move Fighters to 2 baseTile.baseRegions
-        plyr.panel.baseTile.baseRegions?.find(hex => {
-          plyr.newMoveInPlay(baseTile, hex.ctile!); // DeployLeaders & Warriors
+        plyr.panel.baseTile.baseRegions?.forEach(hex => {
+          plyr.newMoveInPlay(baseTile, hex.ctile!); // DeployLeaders & Fighters
         });
         this.doneButton();
         if(this.isAutoPhase()) {
@@ -442,7 +442,7 @@ export class GameState extends GameStateLib {
       },
     },
     Move: {
-      // TODO: discriminate MoveFirst/MoveLast; phaseNdx currently gunplayer!
+      // ndx initially phaseLeader [accounting for MoveFirst/MoveLast]; then nextNdx(ndx)
       start: (ndx = this.phaseNdx) => {
         this.setCurPlayerNdx(ndx);
         this.curPlayer.faction.offerPrimaryAndAux(this.pricePhase); // 'Move'

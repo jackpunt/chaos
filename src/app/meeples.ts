@@ -1344,7 +1344,7 @@ export class PriceToken extends ChaosMeeple {
   ]
   // elt 4 = eject: round when token is removed; coded in 'gamePlay.setPriceNeutral()'
   static neutral = [
-      [], [0, 0, 1, 1, 2], [0, 3, 0, 0, 4], [0, 2, 1 ,1], [0, 5, 0, 0] , [],
+      [], [0, 0, 1, 1, 2], [0, 3, undefined, undefined, 4], [0, 2, 1 ,1], [0, 5] , [],
   ] as VDIST[]; // [ toPlayer, toBank, toLeft, toRight, expire ]
 
   declare baseShape: PTokenShape;
