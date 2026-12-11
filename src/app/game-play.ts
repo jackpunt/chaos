@@ -4,7 +4,7 @@ import { GamePlay as GamePlayLib, SetupElt, TP as TPLib } from "@thegraid/hexlib
 import type { ChaosHex2 as Hex2, HexMap2 } from "./chaos-hex";
 import type { ChaosTable } from "./chaos-table";
 import { PairTarget, type BONUS, type ChaosTile, type FactionOnTile, type TERRAIN } from "./chaos-tile";
-import type { FactionId } from "./factions";
+import type { Circadian, FactionId } from "./factions";
 import { BgFound } from "./foundation";
 import type { GameSetup } from "./game-setup";
 import { GameState, type BattleFoTs, type PlayerId } from "./game-state";
@@ -241,7 +241,8 @@ export class GamePlay extends GamePlayLib {
   resetMove() {
     if (!this.movePlayer) return;
     const faction = this.movePlayer.faction
-    this.movePlayer.fotPresence.forEach(fot => fot.resetMove());
+    ; (faction as Circadian).dropship?.resetDropship();
+    this.movePlayer.fotPresence.forEach(fot => fot.resetFoT());
     this.endMoveFaction();                       // this.movePlayer = undefined
     faction.moveFaction(this.movePoints);  // this.movePlayer = faction.player;
   }
@@ -406,6 +407,7 @@ export class GamePlay extends GamePlayLib {
       cb();
     }
     resultText.on(S.click, done, resultText, true);
+    resultText.stage.update();
   }
 
   brake = false; // for debugger

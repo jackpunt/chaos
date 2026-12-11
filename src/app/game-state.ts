@@ -2,7 +2,7 @@ import { arrayN, C, stime } from "@thegraid/common-lib";
 import { GameState as GameStateLib, type Phase } from "@thegraid/hexlib";
 import type { ChaosTable as Table } from "./chaos-table";
 import type { FactionOnTile } from "./chaos-tile";
-import { factionNames, type FactionId } from "./factions";
+import { factionNames, type Circadian, type FactionId } from "./factions";
 import { pentagon } from "./functions";
 import type { Battle, GamePlay } from "./game-play";
 import { Relic, type PriceToken } from "./meeples";
@@ -161,7 +161,14 @@ export class GameState extends GameStateLib {
   }
 
   playerSaysDone = false;
-  checkDone(nextPhase: PhaseName | string, ...args: any[]) {
+  /**
+   * If there are remaining (or required) Actions, popup confirmation for Player.
+   *
+   * @param doneFunc continuation after confirmation from Player
+   * @returns false while asking "Are you sure?"
+   * return true if definitely done (Actions consumed or Player has confirmed)
+   */
+  fullyDone(doneFunc: CB) {
     const notDone = this.state.notDone?.();
     if (notDone && !this.playerSaysDone) {
       if (notDone.endsWith('!')) { // Action required:
@@ -173,10 +180,10 @@ export class GameState extends GameStateLib {
       } else {
         // Option to continue:
         this.curPlayer.panel.areYouSure(notDone, () => {
-          this.playerSaysDone = true;
-          this.startOrPhase(nextPhase, ...args);  // continuation of startOrPhase()
+          this.playerSaysDone = true;   // break the otherwise infinite callback loop
+          doneFunc();
         }, () => {
-          // ignore player's press of DoneButton
+          // ignore player's press of DoneButton; remain in current phase
         })
       }
       return false;  // waiting for player to Confirm or proceed.
@@ -187,11 +194,11 @@ export class GameState extends GameStateLib {
 
   /** start(nextNdx) or phase(nextPhase, args) */
   startOrPhase(nextPhase: PhaseName | string, ...args: any[]) {
+    if (!this.fullyDone(() => this.startOrPhase(nextPhase, ...args))) return;
     if (pricePhases.includes(this.pricePhase)) {
       // disable previous offer:
       this.curPlayer.faction.offerPrimaryAndAux(this.pricePhase, false);
     }
-    if (!this.checkDone(nextPhase, ...args)) return;
     const next = this.nextNdx(this.curPlayerNdx);
     if (next !== this.phaseNdx) {
       this.state.start(next); // loop for each player
@@ -465,8 +472,15 @@ export class GameState extends GameStateLib {
         };
        },
       done: () => {
-        this.gamePlay.endMoveFaction();
-        this.startOrPhase('Combat', undefined, true); // first time: set lBI & cull FoTs
+        // first call to Combat: (init = true) ==> set lastBattleInitiator & cull FoTs
+        const startOrPhase = () => this.startOrPhase('Combat', undefined, true);
+        const circadian = (this.curPlayer.faction as Circadian);
+        const finishMove = () => {
+          this.gamePlay.endMoveFaction();  // first remove actual moves
+          circadian.emptyTheDropship?.(startOrPhase) || startOrPhase()
+        }
+        // either finishMove() now, or when player confirms fullyDone():
+        if (this.fullyDone(finishMove)) finishMove();
       },
       notDone: () => {
         const moves = this.curPlayer.movesLeft;

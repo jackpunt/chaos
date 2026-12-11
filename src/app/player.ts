@@ -268,6 +268,7 @@ export class Player extends PlayerLib {
   addNewMove(newMove: MoveInPlay) {
     this.movesInPlay.push(newMove);   // moveInPlay.length is "MovePoints consumed".
     this.panel.baseTile.moveCounter.incValue(-1);
+    return newMove;
   }
   /** new MoveInPlay factory */
   newMoveInPlay(from: ChaosTile, to: ChaosTile) {
@@ -278,15 +279,10 @@ export class Player extends PlayerLib {
   }
 
   newMoveOfShip(from: EdgeMark, to: EdgeMark) {
-    // for MoveOfShip we remove the oldMove and insert newMove!
+    // no good reason to move ship to where it was previously, but we allow it
+    // to undo a dropship Move, reset to beginning of Move
     const newMove = new MoveOfShip(this, from, to);
-    const oldMove = this.movesInPlay.find(p => (p as MoveOfShip).equals?.(newMove));
-    if (oldMove) {
-      removeEltFromArray(oldMove, this.movesInPlay);
-      this.movesInPlay.push(newMove);   // moveInPlay.length is "MovePoints consumed".
-    } else {
-      this.addNewMove(newMove);
-    }
+    this.addNewMove(newMove);
     return newMove;
   }
 
@@ -1199,6 +1195,7 @@ export class MoveInPlay extends NamedContainer {
   counter!: FighterCounter;
   /** Leaders using this Move */
   leaders!: Leader[];
+  isDropship = false;        // true for MoveOfShip; vs import for (instanceof MoveOfShip)
   teleGraphic?: TeleGraphic; // iff this is Leyrien swamp move
   get fromFot() { return this.from.getFoT(this.player); }
   get toFot() { return this.to.getFoT(this.player); }
@@ -1251,10 +1248,6 @@ export class MoveInPlay extends NamedContainer {
 
   matches(from: ChaosTile, to: ChaosTile) {
     return (from == this.from) && (to == this.to);
-  }
-
-  equals(mip: MoveInPlay) {
-    this.matches(mip.from, mip.to)
   }
 
   /** add pentagon and move children to PairTarget on edge between fHex and tHex */
@@ -1351,22 +1344,16 @@ class MoveOfShip extends MoveInPlay {
   fromMark: EdgeMark;
   toMark: EdgeMark;
   constructor(player: Player, fromMark: EdgeMark, toMark: EdgeMark) {
-    // from and to must share a hex, find it:
+    // fromMark and toMark must share a hex, find it:
     const hex = fromMark.edge[0] == toMark.edge[0] ? toMark.edge[0]
         : fromMark.edge[0] == toMark.edge[1] ? toMark.edge[1]
-        : fromMark.edge[1]; // must == to.edge[0] or to.edge[1]
+        : fromMark.edge[1]; // must == toMark.edge[0] or toMark.edge[1]
     const tile = hex.ctile!;
     super(player, tile, tile); // unique in movesInPlay
+    this.isDropship = true;    // vs import for (instanceof MoveOfShip)
     this.fromMark = fromMark;
     this.toMark = toMark;
     this.addArrowGraphic();    // now that fromMark is set
-  }
-
-  /** true if fromEdge:HexPair match and toEdge match */
-  override equals(that: MoveInPlay) {
-    if (!(that instanceof MoveOfShip)) return false;
-    // true if HexPairs match in either order
-    return this.fromMark.isSameMark(that.fromMark) && this.toMark.isSameMark(that.toMark)
   }
 
   override setupCounter(): void {

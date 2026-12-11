@@ -448,7 +448,7 @@ export class FactionOnTile extends NamedContainer {
     this.preFighters = this.fighters;
   }
   /** reset to preMove values; Note: must reset ALL presence FoTs */
-  resetMove() {
+  resetFoT() {
     this.fighters = this.preFighters;
     this.leaders = this.preLeaders.slice();
     this.leaders.forEach(ldr => this.addLeader(ldr))

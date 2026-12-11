@@ -107,7 +107,7 @@ export class ChaosHex2 extends ChaosHex2Lib {
     return hs;
   }
 
-  // smaller radius of circle
+  // smaller radius of circle & alternate color
   override makeLegalMark(): LegalMark {
     return new class ChaosLegalMark extends LegalMark {
       override doGraphics(): void {
@@ -207,8 +207,8 @@ export class HexMap2 extends HexMap<ChaosHex2> {
   mountains: Mountain[] = [];
 
   findMtn(hex0: IdHex, hex1: IdHex) {
-    const eq = (hex0: IdHex, hex1: IdHex) => (hex0.row == hex1.row) && (hex0.col == hex1.col);
-    return this.mountains.find(elt => (eq(elt.hex0, hex0) && elt.hex1 == hex1) || (eq(elt.hex0, hex1) && eq(elt.hex1, hex0)))
+    const eq = (hex0: IdHex, hex1: IdHex) => (hex0 == hex1);
+    return this.mountains.find(mtn => (eq(mtn.hex0, hex0) && eq(mtn.hex1, hex1)) || (eq(mtn.hex0, hex1) && eq(mtn.hex1, hex0)))
   }
 
   removeMtn(hex0: Hex2, hex1: Hex2) {

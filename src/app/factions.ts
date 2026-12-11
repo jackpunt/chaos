@@ -1,7 +1,7 @@
 import { arrayN, removeEltFromArray, S, stime, type Constructor } from "@thegraid/common-lib";
-import { CenterText, CircleShape, NamedContainer, type Paintable } from "@thegraid/easeljs-lib";
+import { CenterText, CircleShape, NamedContainer, UtilButton, type Paintable } from "@thegraid/easeljs-lib";
 import type { DisplayObject, Graphics } from "@thegraid/easeljs-module";
-import { H, type DragContext, type HexDir, type IHex2, type Phase, type Table, type Tile } from "@thegraid/hexlib";
+import { H, type DragContext, type HexDir, type IHex2, type Table } from "@thegraid/hexlib";
 import type { ChaosHex2 as Hex2 } from "./chaos-hex";
 import { BONUS, ChaosTile, FactionOnTile, FAME_BONUS, HARVEST, HexPair } from "./chaos-tile";
 import type { Foundation } from "./foundation";
@@ -9,7 +9,7 @@ import { rotationAtPoint } from "./functions";
 import { ChaosMeeple, Leader, Morale, Outpost, PathShapeMeeple, Stronghold, type ChaosBuilding } from "./meeples";
 import { type Panel, type Player, type SwampTile } from "./player";
 import { type ResearchCell, type ResearchLevel } from "./research-cell";
-import { pricePhases, TP, type CB, type PricePhase } from "./table-params";
+import { pricePhases, TP, type CB, type PhaseName, type PricePhase } from "./table-params";
 //
 function expandArray<T>(rec: Record<number, T>): (T | undefined)[] {
   const length = Math.max(-1, ...Object.keys(rec).map(Number)) + 1; // .filter(k ->!isNan(k))
@@ -396,6 +396,7 @@ export class Faction {
 
     // enableAllHarvest:
     htiles.forEach(tile => enableHarvest(tile))
+    this.player.gamePlay.hexMap.update();
   }
 
   // Discovery: En, Gn, Rn, C, (place) F, PT, UT;
@@ -504,9 +505,11 @@ export class Faction {
   endMove() {
   }
 
-  /** override for phase specific checks; Faction attributes */
-  checkPhase(phase: Phase) {
+  /** Faction/Leader actions at end of any Phase */
+  endPhase(pName: PhaseName, cb: CB) {
+    cb();
   }
+
   fighterStr (fot: FactionOnTile) {
     return fot.fighters;
   }
@@ -606,7 +609,7 @@ export class EdgeMark extends CircleShape {
     this.paint(value ? EdgeMark.colora : EdgeMark.colorb);
   }
 
-  // show EdgeMark (LegalMark) on edge:
+  /** show EdgeMark (LegalMark) on edge between given HexPair: */
   setOnEdge(edge: HexPair, dir: HexDir) {
     this.edge = edge;
     this.dirRot = H.dirRot[dir];
@@ -627,6 +630,8 @@ export class EdgeMark extends CircleShape {
 
 /** Dropship for Circadian Faction */
 class Dropship extends ChaosMeeple {
+  /** placement at start of Move phase; for MoveInPlay.reset() */
+  fromEdge?: HexPair;
   /** current placement of Dropship */
   edge!: HexPair;
   /** EdgeMark on this.edge; set in placeLegalMarks */
@@ -703,17 +708,17 @@ class Dropship extends ChaosMeeple {
   // mostly for initial placement from placeBase; Table.dragStart() --> tile.moveTo(undefined)
   override moveTo(hex0?: Hex2, hex1?: Hex2): void {
     if (!hex0 || !hex1) return;          // if invoked from Table.dragStart()
-    const edge = this.edge = [hex0, hex1];
-    const map = hex0!.map;
-    if (map.findMtn(...edge)) {
-      map.removeMtn(...edge);
-      map.relink(...edge);    // replace links beneath Mtn on 2-player map (edge0->S->edge1)
+    const map = hex0.map;
+    if (map.findMtn(hex0, hex1)) {
+      map.removeMtn(hex0, hex1);
+      map.relink(hex0, hex1);    // replace links beneath Mtn on 2-player map (edge0->S->edge1)
     }
     // place Dropship, rotate to edge direction
-    this.placeOnEdge(hex0, hex1)
+    this.placeOnEdge(hex0, hex1);  // throw if not adjacent
     return;
   }
 
+  /** place Dropship (or EdgeMark/LegalMark), rotate to edge direction */
   placeOnEdge(hex0: Hex2, hex1: Hex2, dObj: DisplayObject = this) {
     const mtnDir = () => {
       const mtn = hex0.map.findMtn(hex0, hex1); // may return Mountain(hex1, hex0)
@@ -727,8 +732,19 @@ class Dropship extends ChaosMeeple {
     hex0.edgePoint(dir01, 1, dObj);           // set dObj (this Dropship) on edge [hex0, hex1]
     hex0.map.mapCont.overCont.addChild(dObj); // place on top of other tiles
     if (dObj instanceof Dropship) {
-      hex0.ctile?.getFoT(dObj.player).update()
-      hex1.ctile?.getFoT(dObj.player).update()
+      dObj.edge =  [hex0, hex1];
+      hex0.ctile?.getFoT(dObj.player).update(); // update stats
+      hex1.ctile?.getFoT(dObj.player).update();
+    }
+  }
+
+  get hasMoved() {
+    return !!this.player.movesInPlay.find(mip => mip.isDropship);
+  }
+
+  resetDropship() {
+    if (this.hasMoved) {
+      this.placeOnEdge(...this.fromEdge!);
     }
   }
 
@@ -781,19 +797,21 @@ class Dropship extends ChaosMeeple {
     if (mark && !this.isOverMark) {
       this.toMark = mark;
     } else if (!mark && this.isOverMark) {
-      // ctx.info.dxy.x = ctx.info.dxy.y = 0;  // at first rotation, attach to center
       this.toMark = this.fromMark;
     }
     this.isOverMark = !!mark;
   }
 
   // Note: targetHex == ctx.targetHex;
-  // Dropship ignores and uses overEdge ?? fromEdge
+  // Dropship ignores targetHex and uses isOverMark ? toMark : fromMark;
   override dropFunc(targetHex: Hex2, ctx: DragContext): void {
     const toMark = this.toMark;
-    // if preemptive drop for "reason", !toMark.visible
+    // if preemptive drop then maybe !toMark.visible
     if (toMark.visible) {
       if (!toMark.isSameEdge(this.edge)) {
+        if (!this.hasMoved) {
+          this.fromEdge = this.edge;  // record location before FIRST MoveOfShip for this turn.
+        }
         this.player.newMoveOfShip(this.fromMark, toMark);
       }
       this.edge = toMark.edge;
@@ -866,6 +884,56 @@ export class Circadian extends Faction {
     const [dstr, dtxt] = this.dropship.defenceInRegion(region)
     return dstr ? [str + dstr, `${txt}\n${dtxt}`] : [str, txt];
   }
+
+  dropButton: UtilButton = new UtilButton('Empty\nDropship', { bgColor: this.player.color, fontSize: 10 });
+  setDropButton() {
+    const baseTile = this.player.panel.baseTile, button = this.dropButton;
+    const { x, y } = baseTile, r = baseTile.radius;
+    // const cont = baseTile.hex!.map.mapCont.overCont;
+    // baseTile.parent.localToLocal(x, y + r/2, cont, button);
+    button.y = r * 0.5;
+    baseTile.addChild(button);
+    button.removeAllEventListeners();
+    button.on(S.click, this.emptyTheDropship, this, true);
+    button.activate(true, true, true);
+  }
+  /** Circadian Move is done when the dropship is empty (as empty as it can be) */
+  emptyTheDropshipCB!: CB;
+
+  // TODO: allow Move INTO/ Dropship() !!
+  // similar to GameState.DeployLeaders & Fighters
+  /**
+   *
+   * @param evt Either the event when button is clicked OR a callback to invoke when button is clicked.
+   * @returns true
+   */
+  emptyTheDropship(evt: CB | Object) {
+    const plyr = this.player, baseTile = plyr.panel.baseTile;
+    const { leaders, fighters } = baseTile.getFoT(plyr);
+    if (leaders.length > 0 || fighters > 0) {
+      // TODO: (leader.length > 0) if both edge regions have a leader, do not continue
+      baseTile.moveCounter.value = 0;
+      plyr.faction.moveFaction(2); // move Fighters to 2 dropship.edges
+      plyr.presence.forEach(fot => { fot.setFighterVis(fot.tile == baseTile); fot.setPreMove(); });
+      this.dropship.edge?.forEach(hex => {
+        plyr.newMoveInPlay(baseTile, hex.ctile!); // DeployLeaders & Fighters
+      });
+      this.setDropButton();
+    } else {
+      this.dropButton.activate(false);
+      this.player.gamePlay.endMoveFaction();  // remove the moveInPlay graphics
+      this.emptyTheDropshipCB?.();  // TODO: ensure some callback is supplied
+    }
+    if (typeof evt == 'function') {
+      this.emptyTheDropshipCB = evt as CB;
+    }
+    return true;   // indicates faction IS Circadian, and CB will (or has been) be invoked
+  }
+
+  override endPhase(pName: PhaseName, cb: CB) {
+    // Recruit - Akira: spend 1/0 Energy to gain a Gem
+    cb();
+  }
 }
 
 class AI extends Faction {
@@ -908,6 +976,11 @@ class Zcharo extends Faction {
     const res = (region.isPlains) ? (this.attributes['resilient']?.upgraded ? 2 : 1) : 0;
     const txr = (region.isPlains) ? `${txt}\non Plains: ${res}` : txt;
     return [str+res, txr] as [number, string];
+  }
+
+  override endPhase(pName: PhaseName, cb: CB) {
+    // Harvest - Zucalah: 1/0 Energy to gain TacticsCard
+    cb();
   }
 }
 
@@ -980,7 +1053,11 @@ export class Leyrien extends Faction {
     })
   }
 
-  override endMove(): void {
+  // cleanup TeleGraphics
+  // TODO: Veylac can make a free move!
+  // TODO: Rylach boost Morale if on Plains or Cliffs
+  // Note: Ivi may end movement with another Leader
+  override endMove() {
     const fotPres = this.player.fotPresence;
     fotPres.forEach(fot => {
       // Leyrien: for each potential fHex.ctile, remove & delete any TeleGraphics
@@ -1044,6 +1121,11 @@ class Jrayek extends Faction {
       && ((bldg instanceof Outpost) || (bldg instanceof Stronghold))));
     return super.numPinned(tile) + blds.length * 2;
   }
+
+  override endPhase(pName: PhaseName, cb: CB) {
+    // Income = Ikryla: gain TacticsCard or Gem if in a Relic Region
+    cb();
+  }
 }
 
 class Oxataya extends Faction {
@@ -1051,6 +1133,12 @@ class Oxataya extends Faction {
   // block Oxataya from any adjacent Lake:
   override afterPlaceBase(baseHex: Hex2, adjRegions: HexPair): void {
     baseHex.forEachLinkHex(hex => !!hex.ctile?.isLake && baseHex.map.placeMtn(baseHex, hex))
+  }
+  // Note: Onari moving off Lakes is a free move
+
+  override endPhase(pName: PhaseName, cb: CB) {
+    // Recruit - Xanya gets a Free Move; without/with Fighters
+    cb();
   }
 }
 
