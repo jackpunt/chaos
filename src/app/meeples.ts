@@ -1551,7 +1551,7 @@ export class PriceToken extends ChaosMeeple {
     this.onPhase = priceName;
     this.status = 'inplay';
     this.gamePlay.gameState.tokenOnPhase[priceName] = this;
-    if (priceName.startsWith('Move')) this.gamePlay.gameState.advanceGun();
+    if (this.gamePlay.isPhase('SetPrices') && priceName.startsWith('Move')) this.gamePlay.gameState.advanceGun();
     if (this.bTexts?.[0] == '^') {
       this.player.panel.priceTokens.filter(pt => pt.status == 'invault').forEach(pt => pt.retrieveFromVault())
     }
@@ -1590,6 +1590,7 @@ export class PriceToken extends ChaosMeeple {
   }
 
   override cantBeMovedBy(player: Player, ctx: DragContext): string | boolean | undefined {
+    if (ctx.phase !== 'SetPrices') return "Only moves during SetPrices"; // 'inplay', 'avail'
     if (this.status == 'pending') return "Not available until next round";
     if (this.status == 'invault') return "In Vault -- Not available";
     return undefined;

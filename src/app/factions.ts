@@ -482,6 +482,17 @@ export class Faction {
     panel.recruitPoints = 0;  // unused RPs are lost.
   }
 
+  offerRecruitLeader(cb: CB) {
+    // Leader is dragable, just drop one on the BaseTile. then hit DoneButton
+    // Pay gem(s) as necessary!
+    cb();
+  }
+
+  offerUpgradeLeader(cb: CB) {
+    //
+    cb();
+  }
+
   /** Faction's turn to Move, with nMove movepoints */
   moveFaction(nMove = this.nPrimaryActionsIn('Move')) {
     const player = this.player, gamePlay = player.gamePlay;
@@ -948,9 +959,10 @@ class Zcharo extends Faction {
   override offerPrimaryAndAux(pName: PricePhase, activate = true): void {
     const { phaseRow, level } = this.researchLevelOfPhase[pName];
     const myPrice = this.player.gamePlay.gameState.priceToken(pName)?.player == this.player;
+    // upLevelForZcharo == 'ask' if 2P and not yet used.
     if (activate && myPrice && (level < phaseRow.length - 1) && !!TP.upLevelForZcharo) {
         const normal = () => {
-          TP.upLevelForZcharo = 'use';   // next time we just use it
+          TP.upLevelForZcharo = 'use';   // second time with 2P: just use it
           super.offerPrimaryAndAux(pName, activate);
         };
         const uplevel = () => {

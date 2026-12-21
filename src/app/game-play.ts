@@ -163,9 +163,9 @@ export class GamePlay extends GamePlayLib {
   // General: TacticsCard.onScreenRadius: use static makeShape()
   // General: MoveIcon mis-clicks?
   // General: AI moving to swamp through Mtn!
-  // General: Ctl-click to show upgrade (Leaer & Attribute)
+  // General: Ctl-click to show upgrade (Leader & Attribute) [right-click! done...]
   // General: doImmediate ('L') ('U') Recruit:, Move:
-  // General: show Circadian Ship: +2F, +1D;
+  // General: show Circadian Ship: +2F, +1D; [done]
   // Setup: Circadian Base [~done] Dropship[10/11]
   // Setup: place Relics on Foundations; player choice? [8/17]
   // Setup: layout FactionOnTile (v & ^) [8/20]
@@ -183,14 +183,14 @@ export class GamePlay extends GamePlayLib {
   // Each Phase: start with Pricer (or Neutral --> gunPlayer) [8/26]
   // Each Phase: player to pay or pass; pay for auxillary [~9/23]
   // Setup: display Production Tokens [10/1]
-  // Any Phase: Zcharo offerAction one level higher
+  // Any Phase: Zcharo offerAction one level higher [11/19]
   // Discover: advancement bonus; give E,G,C; Move(3) R2; doImmediate: [10/1]
   // Discover: present Production Tokens, allow selection & placement for Harvest(2); Build(1,3) Foundation [10/1]
   // Discover: click to select Primary & Auxillary Research. (inc ResearchLevel) [~9/28]
   // Build: D&D a Foundation; D&D a Building; [~9/29] w/gemLocks
   // Harvest: click-to-Harvest (enable eligble Regions) E, G, C, R, %, etc (ProdToken) [~9/29]
   // Harvest: highlight harvestable ProdTokens [10/4]
-  // Harvest: Circadian Harvest from Ship
+  // Harvest: Circadian Harvest from Ship [12/8]
   // Recruit: click-to-Recruit [done] (Oxataya: option to move Fighters to Strongholds)
   // Recruit: Aux: select/deploy (& pay gem) Leader: doImmediate('L')
   // Move: offerPrimaryAndAux() [10/6]

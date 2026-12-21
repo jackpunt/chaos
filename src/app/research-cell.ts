@@ -302,8 +302,10 @@ export class ResearchCell extends NamedContainer {
   }
 
   // TODO: exception for Oxataya (TODO: only once when 2-player; allow choice)
-  /** aButton.onClick: try pay Bank & do aux action */
-  auxillary(faction: Faction, cb: () => void = () => {}) {
+  /** aButton.onClick: try pay Bank & do aux action
+   * @param acb -- generally a NOOP: () => {}; terminate using table.doneButton(phaseName)
+   */
+  auxillary(faction: Faction, acb: () => void = () => {}) {
     const player = faction.player;
     const pt = this.getPriceToken(faction);
     const maybeFree = !!TP.freeAuxForOxataya && (faction.facId == 5) && (pt.facId == 5);
@@ -321,7 +323,7 @@ export class ResearchCell extends NamedContainer {
     }
     const npcb = (v?: any) => {
       console.log(stime(this, `.aux: ${this.as} no pay! ${v}`), faction.name);
-      cb();
+      acb();
     }
     const payForAux = (payEnergy: boolean, aux: () => void) => {
       const normal = () => {
@@ -346,25 +348,25 @@ export class ResearchCell extends NamedContainer {
     // parse as; do it;
     console.log(stime(this, `.auxillary: as=${this.as}`));
     if (matchv('G', '%')) {       // Discovery
-      payForAux(false, () => faction.offerDiscoveryAction(false, cb))
+      payForAux(false, () => faction.offerDiscoveryAction(false, acb))
 
     } else if (matchv('G','C')) {  // Discovey @ 4
-      payForAux(false, () => { player.gainCard(); cb() });
+      payForAux(false, () => { player.gainCard(); acb() });
 
     } else if (matchv('E', 'B')) { // Aux Build
-      payForAux(true, () => faction.offerBuildAction(1, cb, 'auxillary'))
+      payForAux(true, () => faction.offerBuildAction(1, acb, 'auxillary'))
 
     } else if (matchv('E', 'C')) {  // Aux Discovery | Build @ level 4
-      payForAux(true, () => { player.gainCard(); cb() })
+      payForAux(true, () => { player.gainCard(); acb() })
 
     } else if (matchv('E', 'G')) {  // Aux Harvest En:Gm
-      payForAux(true, () => { player.gems += bv; cb() })
+      payForAux(true, () => { player.gems += bv; acb() })
 
     } else if (matchv('E', 'L')) {  // Aux Recruit
-      payForAux(true, () => { console.log(stime(this, `.auxillary: TODO faction.offerRecruitLeader(1, cb)`))})
+      payForAux(true, () => faction.offerRecruitLeader(acb));
 
     } else if (matchv ('E', 'U')) { // Aux Move
-      payForAux(true, () => {console.log(stime(this, `.auxillary: TODO faction.offerUpgradeLeader(1, cb)`))})
+      payForAux(true, () => faction.offerUpgradeLeader(acb));
     }
   }
 
