@@ -1318,14 +1318,6 @@ type PT_Status = 'avail' | 'inplay' | 'invault' | 'pending'; // pending-->avail 
 // Auto-move during SetPrices phase (just click on track, place token)
 
 
-class PTOverShape extends RectShape {
-  override rscgf(fillc: string, g = new Graphics()): Graphics {
-    const { x, y, width, height } = this.getBounds();
-    g.lf([fillc, CO.dColor], [.2, .9], 0, y, 0, y+height).dr(x, y, width, height);
-    return g;
-  }
-}
-
 export class PriceToken extends ChaosMeeple {
 
   static bonus35 = [ ['^', 'C'], ['', '%']] as PriceBonus[][];
@@ -1406,7 +1398,8 @@ export class PriceToken extends ChaosMeeple {
 
   // add content above the PricingToken baseShape:
   fillCont(cont: NamedContainer, size = (this.baseShape).getBounds().width) {
-    const over = new PTOverShape(this.baseShape._rect);
+    const ss = this.baseShape._sSiz;
+    const over = new PTOverShape({ ...this.baseShape._rect, s: ss });
     over.paint(this.pColor, true);
     cont.addChild(over)
 
@@ -1424,7 +1417,7 @@ export class PriceToken extends ChaosMeeple {
     }
     const [ bText0, bText1 ] = this.bTexts ?? ['', ''];
     const [ toFac, toBank, left, right, eject ] = this.vdist ?? [];
-    const s = size*.92, x1 = -s/4, x2 = +s/4, y1 = +s/4, y2 = -s/4; // y1: lower, y2: upper
+    const s = size-ss*4, x1 = -s/4, x2 = +s/4, y1 = +s/4, y2 = -s/4; // y1: lower, y2: upper
     const neutral = (left !== undefined);
     if (neutral && left > 0) {
       const lt = textBlock(`${left}`, C.BLACK)
@@ -1597,13 +1590,27 @@ export class PriceToken extends ChaosMeeple {
   }
 }
 
+/** PriceToken.baseShape, also the 'hex' on which PriceToken is placed. */
 export class PTokenShape extends RectShape {
 
   constructor(public size = TP.meepleRad, strokec = 'black', g0 = new Graphics) {
-    super({ x: -size/2, y: -size/2,  w: size, h: size }, CO.dColor, strokec, g0);
+    super({ x: -size/2, y: -size/2,  w: size, h: size, s: 2 }, CO.dColor, strokec, g0);
   }
   override paint(colorn?: string, force?: boolean): Graphics {
     return super.paint(colorn ?? this.colorn, force)
+  }
+}
+
+/** gradient-filled overlay for PTokenShape */
+class PTOverShape extends RectShape {
+  // created with { ...PriceToken.baseShape._rect, s: PriceToken.baseShape._sSiz }
+  override rscgf(fillc: string, g = new Graphics()): Graphics {
+    const { x, y, width, height } = this.getBounds();
+    // fill overlay (inside the stroke) with (tilted) linear gradient:
+    const ss = this._sSiz, s2 = ss * 2, xtilt = 8;
+    g.lf([fillc, CO.dColor], [.2, .9], xtilt, y, -xtilt, y + height);
+    g.dr(x + ss, y + ss, width - s2, height - s2);
+    return g;
   }
 }
 
