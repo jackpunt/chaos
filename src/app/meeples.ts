@@ -467,6 +467,11 @@ export class Leader extends ChaosUnit implements LeaderSpec {
   // make [current state of] card visible, and scale up:
   override onRightClick(evt: MouseEvent) {
     evt.stopImmediatePropagation();
+    this.showLeaderCard();
+  }
+
+  showLeaderCard(vis = true, act = !!TP.upgradeLeaderCB && !this.upgraded) {
+    if (!this.inFoT) return;  // if Leader is stuck in drag... TODO: can we force a drop here?
     const tile = this.inFoT!.tile;
     const card = this.card, parCont = tile.hex!.map.mapCont.overCont;
     const otherSide = card.otherSide;
@@ -474,22 +479,24 @@ export class Leader extends ChaosUnit implements LeaderSpec {
     this.baseShape.parent.localToLocal(this.baseShape.x, this.baseShape.y, parCont, card);
     otherSide.x = card.x; otherSide.y = card.y; otherSide.scale = card.scaleX;
     parCont.addChild(card, otherSide);  // baseTile.FoT or overCont
-    card.visible = true;
+    card.visible = vis;
+    card.activateUpgradeButtons(act);
     card.reCache(0); card.otherSide.reCache(0); // Why?
     card.on(S.click, () => { card.visible = false; card.stage.update()}, this, true)
     card.stage.update();
   }
 
-  /** the small, D&D/on-map shape; it can expand to the larger leaderCard */
+  /** the small, D&D/on-map shape; rightClick to expand the larger leaderCard */
   static LeaderIcon = class LeaderIcon2 extends PaintableCont {
+    rectShape: RectShape;
     constructor(inst: Leader, opts?: RectWithDispOptions) {
       const { strokec, ss } = { strokec: 'white', ss: 1, ...opts };
       const ntext = `${inst.Aname.substring(0,2)}`, wide = inst.radius * .35, fontSize = inst.radius * .25;
       const bgColor = inst.player.color;
       super(`${inst.Aname}_icon`);
-      const rs = new RectShape({ x: -wide/2, y: -wide/2, w: wide, h: wide, s: ss, r: 2}, bgColor, strokec)
       const text = new CenterText(ntext, fontSize, C.WHITE);
-      this.addChild(rs, text);
+      this.rectShape = new RectShape({ x: -wide/2, y: -wide/2, w: wide, h: wide, s: ss, r: 2}, bgColor, strokec)
+      this.addChild(this.rectShape, text);
     }
   }
   declare baseShape: TextInRect & { backSide: Paintable };
@@ -542,8 +549,18 @@ export class Leader extends ChaosUnit implements LeaderSpec {
   // show with gold border:
   upgrade() {
     this.upgraded = true;
-    const bg = this.card.children[0] as RectShape;   // from this.makeCard()
-    bg.strokec = C.coinGold; bg.paint(bg.colorn, true);
+    const rs = this.baseShape.rectShape; {
+      rs.strokec = C.briteGold;
+      rs.paint(rs.colorn, true);
+    }
+    this.reCache();
+    this.inFoT?.update();
+    if (TP.upgradeLeaderCB) {
+      const cb = TP.upgradeLeaderCB;
+      TP.upgradeLeaderCB = undefined;
+      this.player.faction.leaders.forEach(ldr =>  ldr.showLeaderCard(false, false));
+      cb();
+    }
   }
 
   // Note: common pattern in PriceToken (below)
@@ -654,6 +671,7 @@ export class LeaderCard extends PaintableCont {
   otherSide!: LeaderCard;
   cardShape!: CardShape;
   rzIcon?: Paintable;
+  upgradeButton = new UtilButton('upgrade', { fontSize: 10, bgColor: C.briteGold });  // activate when TP.upgradeLeaderOffered == true
   set scale(xy: number)  { this.scaleX = this.scaleY = xy; }
 
   constructor(leader?: Leader, vis = false, upgraded = false) {
@@ -692,6 +710,8 @@ export class LeaderCard extends PaintableCont {
     this.scale = .45;
     this.visible = vis;
     rightClickable(this, (evt: MouseEvent) => this.doRightClick(evt));
+    this.upgradeButton.on(S.click, () => this.leader.upgrade());
+    this.addChild(this.upgradeButton);
   }
 
   doRightClick(evt: MouseEvent) {
@@ -744,6 +764,11 @@ export class LeaderCard extends PaintableCont {
     const tpIcon = phaseIcon(ldr.tp, ldr.radius * .3);
     tpIcon.y = tcont.y - tpIcon.label.getMeasuredLineHeight() * 1.1;
     this.addChild(tpIcon);
+  }
+
+  activateUpgradeButtons(act = false) {
+    this.upgradeButton.activate(act);
+    this.otherSide.upgradeButton.activate(act);
   }
 }
 

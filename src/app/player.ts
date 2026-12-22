@@ -40,7 +40,7 @@ export class Player extends PlayerLib {
   /** Record<FactionColors: HTML_Color\> */
   static override colorScheme = {
       // colors for 6 Factions & Neutral
-      'gold': 'rgb(235, 186, 26)',    // Circadian
+      'gold': 'rgb(221, 190, 110)',   // Circadian
       'grey': 'rgb(168, 167, 167)',   // AI: between 128 & 224
       'blue': 'rgb(1, 161, 230)',     // Zcharo
       'green': 'green',                 // Leyrien

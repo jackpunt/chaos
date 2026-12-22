@@ -1,4 +1,4 @@
-import { arrayN, removeEltFromArray, S, stime, type Constructor } from "@thegraid/common-lib";
+import { arrayN, C, removeEltFromArray, S, stime, type Constructor } from "@thegraid/common-lib";
 import { CenterText, CircleShape, NamedContainer, UtilButton, type Paintable } from "@thegraid/easeljs-lib";
 import type { DisplayObject, Graphics } from "@thegraid/easeljs-module";
 import { H, type DragContext, type HexDir, type IHex2, type Table } from "@thegraid/hexlib";
@@ -490,6 +490,10 @@ export class Faction {
 
   offerUpgradeLeader(cb: CB) {
     //
+    TP.upgradeLeaderCB = cb;
+    this.leaders.forEach(ldr => {
+      ldr.showLeaderCard();
+    })
     cb();
   }
 
@@ -666,7 +670,7 @@ class Dropship extends ChaosMeeple {
 
   constructor(Aname: string, player: Player) {
     super(Aname, player)
-    const fillc = 'rgb(160, 117, 0)'; // off from player.color
+    const fillc = 'rgb(216, 173, 55)'; // off from player.color
     this.paint(fillc);
     // make 11 EdgeMarks for future use;
     this.edgeMarkPool = arrayN(11).map(i => new EdgeMark(this));
@@ -678,7 +682,7 @@ class Dropship extends ChaosMeeple {
       override strokec = '';
 
       constructor(pColor?: string, radius = TP.meepleRad * .5, g0?: Graphics) {
-        const fillc = factionColors[0];  // temp color; re-paint in Drophship constructor
+        const fillc = C.WHITE;  // temp color; re-paint in Drophship constructor
         super({ fillc, scaleXY: radius, tilt: 90 })
       }
       static override pointAry = this.symmetricPoints(
@@ -896,7 +900,7 @@ export class Circadian extends Faction {
     return dstr ? [str + dstr, `${txt}\n${dtxt}`] : [str, txt];
   }
 
-  dropButton: UtilButton = new UtilButton('Empty\nDropship', { bgColor: this.player.color, fontSize: 10 });
+  dropButton: UtilButton = new UtilButton('Dropship\nEmpty', { bgColor: this.player.color, fontSize: 10, strokec: C.BLACK, ss: 2 });
   setDropButton() {
     const baseTile = this.player.panel.baseTile, button = this.dropButton;
     const { x, y } = baseTile, r = baseTile.radius;

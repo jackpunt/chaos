@@ -29,6 +29,7 @@ export class TP extends TPLib {
   /** reset each round; whether up-level this [priced] phase */
   static upLevelForZcharo: '' | 'use' | 'ask' = '';  // 0, 1, 2
   static aButtonEvent?: MouseEvent = undefined;
+  static upgradeLeaderCB: CB | undefined = undefined;
   // timeout: see also 'autoEvent'
   static stepDwell:  number = 150
 }
