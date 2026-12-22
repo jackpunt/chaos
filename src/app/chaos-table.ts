@@ -1,5 +1,6 @@
 import { arrayN, C, F, stime, type Constructor, type XY, type XYWH } from "@thegraid/common-lib";
-import { AliasLoader, NamedContainer, ParamGUI, type NamedObject, type ParamItem, type RectShape } from "@thegraid/easeljs-lib";
+import { AliasLoader, CenterText, NamedContainer, ParamGUI, type NamedObject, type ParamItem, type RectShape } from "@thegraid/easeljs-lib";
+import type { Text } from "@thegraid/easeljs-module";
 import { Stage, type Container, type DisplayObject } from "@thegraid/easeljs-module";
 import { Hex2, Table, Tile, TileSource, TP, type DragContext, type IHex2, type MapCont } from "@thegraid/hexlib";
 import { TokenHex, type ChaosHex2, type HexMap2 } from "./chaos-hex";
@@ -50,6 +51,7 @@ export class ChaosTable extends Table {
 
   override explainReason(tile: Tile, ctx: DragContext, reason?: string | boolean): void {
     console.log(stime(this, `.dragStart: ${reason}: ${tile},`)); // elide ctx=${ctx}
+    this.messageText.text = (typeof reason == 'string') ? reason : '';
     // this.logText(`${reason}: ${tile}`, 'Table.dragStart');
   }
 
@@ -118,17 +120,28 @@ export class ChaosTable extends Table {
     return [locs[0][0], (locs[0][1] + locs[3][1])/2, +1];
   }
 
-  neutralPanel!: Panel;
+  neutralPanel!: NeutralPanel;
   makeNeutralPanel() {
     const [row, col, dir] = this.neutralPanelLoc();
     const nPlayer = this.gamePlay.neutralPlayer;
-    const neutralPanel = this.neutralPanel = this.makePlayerPanel(this, nPlayer, this.panelHeight, this.panelWidth-.6, row, col+.5, dir)
-    neutralPanel.vault.visible = false;
-}
+    this.neutralPanel = this.makePlayerPanel(this, nPlayer, this.panelHeight, this.panelWidth-.6, row, col+.5, dir) as NeutralPanel;
+    this.neutralPanel.vault.visible = false;
+    this.placeMessageText();
+  }
+
+  placeMessageText(row = 7.5, col = 2.3) {
+    this.messageText.y = row * TP.meepleRad;
+    this.messageText.x = col * TP.meepleRad;
+    this.messageText.textAlign = 'left';
+    this.messageText.textBaseline = 'bottom';
+
+    this.neutralPanel.addChild(this.messageText);
+  }
 
   // established by Panel.addPriceSlots()
   /** TokenHex[] to hold PriceToken when 'inplay' */
   priceHex = [] as TokenHex[];
+  messageText: Text = new CenterText('Message Text here...', F.fontSpec(25));
 
   // constructor does: { mapCont.backCont.addChild(playerPanel); setToRowCol(this, row, col); ... }
   override makePlayerPanel(table: Table, player: Player, high: number, wide: number, row: number, col: number, dir = -1) {

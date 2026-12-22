@@ -785,7 +785,7 @@ export class BaseTile extends ChaosTile {
   override dropFunc(targetHex: Hex2, ctx: DragContext): void {
     const dragMoved = dist(this, this.fromHex) > 1; // coordinate tranlation causes minor change
     super.dropFunc(targetHex, ctx);     // this.placeTile(targetHex)
-    if (!dragMoved) return;  // not dragged (cantbemoved/dragStop), do not reset foundations
+    if (!dragMoved) return;  // not dragged (cantBeMoved/dragStop), do not reset foundations
     if (!targetHex) return;
     if (!this.player.gamePlay.isPhase('PlaceBase')) return;
     this.addBaseFoundationsAndLink(targetHex, ctx);

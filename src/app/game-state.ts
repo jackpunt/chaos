@@ -201,10 +201,11 @@ export class GameState extends GameStateLib {
     }
     const next = this.nextNdx(this.curPlayerNdx);
     if (next !== this.phaseNdx) {
+      this.table.messageText.text = ''; // next release: include in hexlib & emit event('newTurn')
       this.state.start(next); // loop for each player
       return;
     }
-    this.phase(nextPhase, ...args);
+    this.phase(nextPhase, ...args);   // event('newPhase'); but override this.phase() to catch all uses
   }
 
   // Oops: integrate with type SaveState above

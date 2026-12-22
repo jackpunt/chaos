@@ -760,7 +760,7 @@ class Dropship extends ChaosMeeple {
   }
 
   // table.dragStart() {
-  //   tile.cantbemovedby(); tile.dragStart();
+  //   tile.cantBeMovedby(); tile.dragStart();
   //   table.markLegalHexes() --> tile.markLegal() { forEach(hex): --> tile.isLegalTarget(hex) && hex.setIsLegal}
   //   tile.moveTo(undef)}
 

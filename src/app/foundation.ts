@@ -94,7 +94,7 @@ export class Foundation extends Tile {
   }
 
   // override isDragable(ctx?: DragContext): boolean {
-  //   return !this.onTile || this.isNewlyBuilt;  // maybe just let cantbemovedby handle this?
+  //   return !this.onTile || this.isNewlyBuilt;  // maybe just let cantBeMovedby handle this?
   // }
 
   get isNewlyBuilt() { return this.player.faction.newlyBuilt.includes(this) }
