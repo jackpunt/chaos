@@ -165,6 +165,9 @@ export class Faction {
 
   /** ResearchLevel for each Phase */
   researchLevelOfPhase!: Record<PricePhase, ResearchLevel>;
+  researchCellOfPhase(pName: PricePhase) {
+    return this.researchLevelOfPhase[pName].researchCell;
+  }
 
   /** available Leaders */
   leaders: Leader[] = [];
@@ -243,12 +246,12 @@ export class Faction {
 
   // for given Phase: offer primary and aux;
   offerPrimaryAndAux(pName: PricePhase, activate = true) {
-    const { researchCell: rc } = this.researchLevelOfPhase[pName];
-      if (activate) {
-        rc.activateForAction(this, () => {}, () => {} ); // primary(this, cb), auxillary(this, cb)
-      } else {
-        rc.activateForAction(this);
-      }
+    const rc = this.researchCellOfPhase(pName);
+    if (activate) {
+      rc.activateForAction(this, () => {}, () => {} ); // primary(this, cb), auxillary(this, cb)
+    } else {
+      rc.activateForAction(this);
+    }
   }
 
   // offer a Discovery action ('%')
@@ -957,6 +960,10 @@ class AI extends Faction {
 class Zcharo extends Faction {
   up_rc?: ResearchCell;  // deactivate this cell
 
+  override researchCellOfPhase(pName: PricePhase): ResearchCell {
+    return this.up_rc ?? super.researchCellOfPhase(pName);
+  }
+
   // TODO: fix -- Discovery, use uplevel -> Harvest sets aux-harvest!
   // offerDiscoveryAction(true, ..) ??
 
@@ -977,13 +984,12 @@ class Zcharo extends Faction {
       if (TP.upLevelForZcharo == 'use') {
         uplevel();
       } else {
+        this.player.gamePlay.gameState.isAutoPhase() ? normal() :
         this.player.panel.popupChoice('Uplevel', 'Normal', uplevel, normal, 'Use up-level Research?')
       }
-    } else if (!activate && this.up_rc) {
-      this.up_rc.activateForAction(this);
-      this.up_rc = undefined;
     } else {
-      super.offerPrimaryAndAux(pName, activate)
+      super.offerPrimaryAndAux(pName, activate);
+      this.up_rc = undefined;
     }
   }
 

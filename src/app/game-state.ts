@@ -405,11 +405,9 @@ export class GameState extends GameStateLib {
         this.doneButton();
         if (this.isAutoPhase()) {
           // TODO: place some Factory so we can Harvest!
-          const plyr = this.curPlayer, facId = plyr.facId;
+          const plyr = this.curPlayer;
           // click on 'Build' button, to setup TP.whenBuildingPlacedCB --> bldg->FoT
-          const panel = plyr.gamePlay.table.neutralPanel;
-          const { phaseRow, level } = plyr.faction.researchLevelOfPhase['Build'];
-          const rc = phaseRow[level];    // current Build cell
+          const rc = plyr.faction.researchCellOfPhase('Build');   // current Build cell
           const onClick = ((rc.pButton as any)._listeners['click'] as CB[])[0]; // first/only click listener
           onClick(); // request/run rc.primary()
           const bldg = plyr.panel.buildings.find(b => b.Aname.endsWith('1'))!; // Assert: no gemlock to pay for Factory${1}.

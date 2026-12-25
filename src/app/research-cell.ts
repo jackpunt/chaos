@@ -173,7 +173,9 @@ export class ResearchCell extends NamedContainer {
           this.auxillary(faction, acb);
         }
       }, this, true);
-      this.aButton.activate(true);
+      const cost = this.primaryCost(faction); // TODO: Discovery has Gem cost! [aux cost changes if % -> Discovery!]
+      const activateX = faction.player.canPayEnergy(cost) || 'x';
+      this.aButton.activate(activateX);
     } else {
       this.aButton.activate(false);
     }
@@ -193,8 +195,6 @@ export class ResearchCell extends NamedContainer {
   }
 
   primaryCost(faction: Faction) {
-    const player = faction.player;
-    const gamePlay = player.gamePlay;
     const pt = this.getPriceToken(faction);
     return (pt.facId == faction.facId) ? 0 : pt.vid;
   }
@@ -312,7 +312,7 @@ export class ResearchCell extends NamedContainer {
 
     // use match to determine cost(c) and benefit(b)
     let match: RegExpMatchArray | null, cv!: number, bv!: number;
-    const matchv = (c: 'E'|'G'|'R', b: '%'|'G'|'C'|'B'|'L'|'U') => {
+    const matchv = (c: 'E'|'G', b: '%'|'G'|'C'|'B'|'L'|'U') => {
       match = this.as.match(`${c}(\\d):${b}(\\d)?`); // cost : benefit
       if (!match) return;
       cv = Number.parseInt(match[1])
@@ -350,7 +350,7 @@ export class ResearchCell extends NamedContainer {
     if (matchv('G', '%')) {       // Discovery
       payForAux(false, () => faction.offerDiscoveryAction(false, acb))
 
-    } else if (matchv('G','C')) {  // Discovey @ 4
+    } else if (matchv('G', 'C')) {  // Discovey @ 4
       payForAux(false, () => { player.gainCard(); acb() });
 
     } else if (matchv('E', 'B')) { // Aux Build
