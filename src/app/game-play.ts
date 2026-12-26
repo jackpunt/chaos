@@ -164,7 +164,7 @@ export class GamePlay extends GamePlayLib {
   // General: MoveIcon mis-clicks?
   // General: AI moving to swamp through Mtn!
   // General: Ctl-click to show upgrade (Leader & Attribute) [right-click! done...]
-  // General: doImmediate ('L') ('U') Recruit:, Move:
+  // General: doImmediate ('L') ('U') Recruit:, Move: [12/20]
   // General: show Circadian Ship: +2F, +1D; [done]
   // Setup: Circadian Base [~done] Dropship[10/11]
   // Setup: place Relics on Foundations; player choice? [8/17]
@@ -191,8 +191,9 @@ export class GamePlay extends GamePlayLib {
   // Harvest: click-to-Harvest (enable eligble Regions) E, G, C, R, %, etc (ProdToken) [~9/29]
   // Harvest: highlight harvestable ProdTokens [10/4]
   // Harvest: Circadian Harvest from Ship [12/8]
+  // Harvest: Counter in Base, similar to Recruit
   // Recruit: click-to-Recruit [done] (Oxataya: option to move Fighters to Strongholds)
-  // Recruit: Aux: select/deploy (& pay gem) Leader: doImmediate('L')
+  // Recruit: Aux: select/deploy (& pay gem) Leader: offerRecruitUpgrade('L') [12/20]
   // Move: offerPrimaryAndAux() [10/6]
   // Move: select & show 'bridge' between src->dest Region. [9/16]
   // Move: select Fighters & Leaders, Drag to next Region. Fighters[9/16]
@@ -201,17 +202,17 @@ export class GamePlay extends GamePlayLib {
   // Move: Aux: select Leader card to upgrade (& pay gem). [10/6]
   // Move: Dropship on Mtn [10/12]
   // Move: Dropship (MP > 0); decrement MP; Load & Unload (MP or end of Move) [10/13]
-  // Move: Dropship unload at end of Move
-  // Move: doImmediate('U')
+  // Move: Dropship unload at end of Move: emptyTheDropship [12/10]
+  // Move: offerUpgradeLeader('U') [12/20]
   // Combat: choose opponent, (enable Ochara) [10/23]
   // Combat: choose wheel, card; commit --> reveal
   // Combat: auto resolve, remove casualties/buildings, [10/23]
   // Combat: assign Fame (AI, Zcharo, JReyak, Oxataya)
   // Combat: GUI for Retreat/Redeploy ~[10/23]
-  // Income: choose E/C, E/%;
+  // Income: choose E/C, E/%; <-- button are active, just do it.
   // Income: compute/choose Region Count (AI, Circadian); enable Redeploy,
   // Income: Attribute Upgrade (various effects)
-  // Income: Faction specific Income: Ley,
+  // Income: Faction specific Income: Leyrien,
   // Relics: Win?; assign Relic do Bonus (Research, Upgrade-Circadian)
   // ... next round
 
