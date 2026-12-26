@@ -220,11 +220,13 @@ export class ProdToken extends ChaosMeeple {
   }
 
   setHarvest(harvest: HARVEST) {
-    this.baseShape.removeAllEventListeners(S.click);
+    this.baseShape.removeAllEventListeners();
     this.removeAllChildren();
     this.harvest = harvest;
     this.baseShape = this.bonusButton(harvest);
-    this.addChild(this.baseShape, this.nameText);
+    const bi = bonusIcon(harvest);    // baseShape is not active, not mouseEnabled for drag
+    bi.x = this.baseShape.x; bi.y = this.baseShape.y;
+    this.addChild(bi, this.baseShape, this.nameText);
   }
 
   upgrade() {
@@ -245,6 +247,10 @@ export class ProdToken extends ChaosMeeple {
   override makeDragable(table: HasDragger & DragFuncs): void {
     if (!this.homeCont) return;  // origToken is not Dragable!
     super.makeDragable(table);
+  }
+
+  override cantBeMovedBy(player: Player, ctx: DragContext): string | boolean | undefined {
+      return this.gamePlay.curPlayer.faction.allowProdTokenPoolCB ? undefined : 'ProdToken not available';
   }
 
   override isLegalTarget(toHex: Hex2, ctx?: DragContext): boolean {

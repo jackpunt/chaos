@@ -1,4 +1,4 @@
-import { arrayN, C, F, stime, type Constructor, type XY, type XYWH } from "@thegraid/common-lib";
+import { arrayN, C, F, S, stime, type Constructor, type XY, type XYWH } from "@thegraid/common-lib";
 import { AliasLoader, CenterText, NamedContainer, ParamGUI, type NamedObject, type ParamItem, type RectShape } from "@thegraid/easeljs-lib";
 import type { Text } from "@thegraid/easeljs-module";
 import { Stage, type Container, type DisplayObject } from "@thegraid/easeljs-module";
@@ -51,7 +51,7 @@ export class ChaosTable extends Table {
 
   override explainReason(tile: Tile, ctx: DragContext, reason?: string | boolean): void {
     console.log(stime(this, `.dragStart: ${reason}: ${tile},`)); // elide ctx=${ctx}
-    this.messageText.text = (typeof reason == 'string') ? reason : '';
+    this.messageText.text = (typeof reason == 'string') ? `\u25CF${reason}` : '';
     // this.logText(`${reason}: ${tile}`, 'Table.dragStart');
   }
 
@@ -130,18 +130,21 @@ export class ChaosTable extends Table {
   }
 
   placeMessageText(row = 7.5, col = 2.3) {
-    this.messageText.y = row * TP.meepleRad;
-    this.messageText.x = col * TP.meepleRad;
-    this.messageText.textAlign = 'left';
-    this.messageText.textBaseline = 'bottom';
+    const mt = this.messageText;
+    mt.y = row * TP.meepleRad;
+    mt.x = col * TP.meepleRad;
+    mt.textAlign = 'left';
+    mt.textBaseline = 'bottom';
+    mt.on(S.click, () => { mt.text = ''; this.stage.update(); })
 
-    this.neutralPanel.addChild(this.messageText);
+    this.neutralPanel.addChild(mt);
   }
 
   // established by Panel.addPriceSlots()
   /** TokenHex[] to hold PriceToken when 'inplay' */
   priceHex = [] as TokenHex[];
-  messageText: Text = new CenterText('Message Text here...', F.fontSpec(25));
+  fontFam = undefined;     //'SF Pro Display';
+  messageText: Text = new CenterText('Message Text here...', F.fontSpec(25, this.fontFam));
 
   // constructor does: { mapCont.backCont.addChild(playerPanel); setToRowCol(this, row, col); ... }
   override makePlayerPanel(table: Table, player: Player, high: number, wide: number, row: number, col: number, dir = -1) {
