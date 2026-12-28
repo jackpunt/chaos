@@ -121,6 +121,7 @@ const colorOfTerrain: Record<TERRAIN, string> = {
   Ldr: C.WHITE,
 }
 
+/** Token user can Drag&Drop to indicate a Move */
 export class MoveIcon extends ChaosToken {
   color: string;
   color2: string;
@@ -152,7 +153,7 @@ export class MoveIcon extends ChaosToken {
     return ctile.isSwamp;
   }
 
-  // moveIsRedeploy: 1 movePoint, moveInPlay=[], toHex.ctile.hasFot(this.player.facId)
+  // moveIsRedeploy: 1 movepoint, moveInPlay=[], toHex.ctile.hasFot(this.player.facId)
   override isLegalTarget(toHex: Hex2, ctx: DragContext): boolean {
     const toTile = toHex.ctile;
     if (!toTile) return false;
@@ -253,7 +254,9 @@ export class FactionOnTile extends NamedContainer {
   faction: Faction;
   player: Player;
   tile: ChaosTile;
+  /** FighterIcon isa NumCounterHex indicating number of fighters that Move */
   fighterIcon: FighterIcon;
+  /** Icon to D&D to indicate a Move */
   moveIcon: MoveIcon;
   strIcon: TextInRect;
   strText: TextInRect;  // 'card' showing sources of strength
@@ -721,21 +724,29 @@ export class BaseTile extends ChaosTile {
     image.scaleX *= si;
     image.scaleY *= si;
     image.y += this.radius * .1;
-    this.addChild(image)
-    this.addMoveCounter()
+    this.addChild(image);
+    this.harvestCounter = this.addBaseCounter('harvCounter');
+    this.moveCounter = this.addBaseCounter('moveCounter');
   }
 
+  harvestCounter!: NumCounter;
+  get harvPoints() { return this.harvestCounter.value };
+  set harvPoints(hv: number) {
+    this.harvestCounter.visible = (hv > 0);
+    this.harvestCounter.value = hv;
+  }
+  // See also: Player.movesLeft
   moveCounter!: NumCounter;
-  addMoveCounter(y0 = this.radius * .1) {
-    const counter = this.moveCounter = new NumCounter(`movePoints`, 0, C.WHITE, TP.hexRad * .3, );
+
+
+  addBaseCounter(Aname: string, onInc?: (ve: Object) => void) {
+    const counter = this.moveCounter = new NumCounter(Aname, 0, C.WHITE, TP.hexRad * .3, );
     counter.visible = false;
-    counter.y = y0;
+    counter.y = this.radius * .1;
     this.addChild(counter);
-    counter.clickToInc(true, 5);   // temp for testing
-    const incMP = ((ve: ValueEvent) => {
-      this.gamePlay.movePoints += Math.max(0, (ve.value as number)) // ignore decrements
-    }) as ((evt: Object) => void)
-    counter.on('incr', incMP)
+    counter.clickToInc(true, 1);   // temp for testing
+    onInc && counter.on('incr', onInc);
+    return counter;
   }
 
  override addHarvest(pToken: ProdToken) {

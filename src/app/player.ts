@@ -218,7 +218,6 @@ export class Player extends PlayerLib {
   // Assert: this == gamePlay.gameState.curPlayer; Note: using moveCounter vs gamePlay.movePoints
   get movesLeft() { return this.panel.baseTile.moveCounter.value }
   get hasMP() { return this.movesLeft > 0 }
-  get movesCount() {return this.panel.baseTile.moveCounter.value}
 
   /** where player has presence but not control (multip players present) */
   get conflict() { return [] as ChaosTile[] } // presence.filter( !control )
@@ -272,7 +271,7 @@ export class Player extends PlayerLib {
   }
   /** new MoveInPlay factory */
   newMoveInPlay(from: ChaosTile, to: ChaosTile) {
-    if (this.movesInPlay.find(p => p.from == from && p.to == to)) return undefined;
+    if (this.movesInPlay.find(mip => mip.from == from && mip.to == to)) return undefined;
     const newMove = new MoveInPlay(this, from, to);
     this.addNewMove(newMove);
     return newMove;
@@ -355,7 +354,7 @@ export class Player extends PlayerLib {
   }
 
   /** true to restrict movement for Redeploy */
-  moveIsRedoploy?: (toHex: Hex2) => void;
+  moveIsRedoploy?: (toHex: Hex2) => void; // invoked by MoveIcon.dropFunc()
 
   /** FoT has chosen to retreat; move to adjacent w/presence (or base) */
   // TODO: need some way to delegate to Faction (Circ: Zoey)
@@ -368,7 +367,7 @@ export class Player extends PlayerLib {
       const zoey = Leader.allLeadersByName.get('Zoey')!;
       if (fot.leaders.includes(zoey)) {
         this.panel.popupChoice('redeploy Zoey', 'Zoey to Base',
-          () => { tfot.addLeader(zoey); cb() }, () => { cb() } )
+          () => { tfot.addLeader(zoey); cb() }, cb )
       }
     }
     this.moveIsRedoploy = moveFighters;   // invoked by moveIcon.dropFunc()
@@ -1269,7 +1268,7 @@ export class MoveInPlay extends NamedContainer {
       // overcont->PairTarget->this->[Arrow, Counter]
       // this.counter.rotation = -pairGraphic.rotation; // Arrow tilts, Counter stays vertical
     } else {
-      // Leyrein in swamp! (Tunnels work as adjacent)
+      // Leyrein in swamp! (Tunnels work as adjacent) OR Circadian Dropship
       // A Swamp has at most 5 normal adjacent neighbors (T4,3 T4,5 have adj Lake)
       // A Swamp has at most 6 "swamp adjacent" connections
       console.log(stime(this, `.addTeleGraphic:`), pair);
@@ -1300,18 +1299,20 @@ export class TeleGraphic extends NamedContainer {
   /** fromTile -> SwampGraphic(s) in use */
   static teleGraphics: Map<ChaosTile, TeleGraphic[]> = new Map<ChaosTile, TeleGraphic[]>();
 
+  pair: HexPair;
   dir: HexDir;
   constructor(mip: MoveInPlay, pair: HexPair) {
     super('TeleGraphic');
-    const [fHex, tHex] = pair;
+    const [fHex, tHex] = this.pair = pair;
+    const ffot = (fHex.ctile!.getFoT(mip.player));
+    const tfot = (tHex.ctile!.getFoT(mip.player));
     mip.addChild(this); // this.addChild(mip); // mip is just the counter @ (0, 0)
-    const { pt: cpt, dir } = this.pickCorner(pair);
+    const { pt: cpt, dir } = this.pickCorner(ffot, tfot);
     this.dir = dir;
     mip.x = cpt.x; mip.y = cpt.y; // x,y on overCont: += (fHex.x, fHex.y)
-    const fot = (fHex.ctile?.hasFoT(mip.player.facId))!;
-    // find coords relative to fHex:
-    const tx = (tHex.x - fHex.x) + fot.x - (cpt.x - fHex.x);
-    const ty = (tHex.y - fHex.y) + fot.y - (cpt.y - fHex.y);
+    // find coords relative to cpt ( => fHex.xy + corner.xy )
+    const tx = (tHex.x + tfot.x) - cpt.x;
+    const ty = (tHex.y + tfot.y) - cpt.y;
     const points = pointsAtDistance([0, 0], [tx, ty], TP.hexRad * .25);
     const arrow = new PathShape({ points, fillc: C.BLACK, strokec: C.BLACK });
     this.addChild(arrow);
@@ -1322,16 +1323,25 @@ export class TeleGraphic extends NamedContainer {
    * @param pair
    * @returns \{ dir: ewDir, pt: XY }
    */
-  pickCorner(pair: HexPair) {
-    const [fHex, tHex] = pair;
-    const tgs = (fHex.ctile! as SwampTile).teleGraphics ?? [];
+  pickCorner(ffot: FactionOnTile, tfot: FactionOnTile) {
+    const swampTile = (ffot.tile as SwampTile);   // source Tile for TeleGraphic implements "SwampTile"
+    const fHex = ffot.tile.chex!, tHex = tfot.tile.chex!;
+    const toxy = { x: tfot.x + tHex.x, y: tfot.y + tHex.y };
+    const tgs = swampTile.teleGraphics ?? (swampTile.teleGraphics = []);
     const rad = TP.hexRad * .8; // inside the corner
     const cdirs = H.ewDirs.filter(d => !tgs.find(tg => tg.dir == d)); // for nsTopo: corners are on ewDirs
     const pts = cdirs.map(cdir => ({ dir: cdir, pt: fHex.cornerXY(cdir, rad) }));
     const p0 = pts.map(cpt => (cpt.pt.x += fHex.x, cpt.pt.y += fHex.y, cpt))
-      .sort((a, b) => dist(a.pt, tHex) - dist(b.pt, tHex))[0];
+      .sort((a, b) => dist(a.pt, toxy) - dist(b.pt, toxy))[0];
     tgs.push(this);
     return p0;
+  }
+
+  /** remove Telegraphic for endMove() */
+  erase() {
+    this.parent.removeChild(this);
+    const tgs = (this.pair[0].ctile as SwampTile).teleGraphics;
+    tgs && removeEltFromArray(this, tgs);
   }
 }
 

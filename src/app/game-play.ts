@@ -197,7 +197,7 @@ export class GamePlay extends GamePlayLib {
   // Move: offerPrimaryAndAux() [10/6]
   // Move: select & show 'bridge' between src->dest Region. [9/16]
   // Move: select Fighters & Leaders, Drag to next Region. Fighters[9/16]
-  // Move: delete moveInPlay when incr --> 0 (conservation of MovePoints) [~done]
+  // Move: delete moveInPlay when incr --> 0 (conservation of movepoints) [~done]
   // Move: hack so swamps are adjacent for Leyrein: TeleGraphic [9/21]
   // Move: Aux: select Leader card to upgrade (& pay gem). [10/6]
   // Move: Dropship on Mtn [10/12]
@@ -221,6 +221,7 @@ export class GamePlay extends GamePlayLib {
 
   /** player currently enabled to Move (not always curPlayer!) controls visibility of MoveIcon & (fighters == 0) */
   movePlayer?: Player;
+  /** initial number of move points, for resetMove */
   movePoints = 0;
 
   /** endMove phase: erase movesInPlay, set FoT.fighterCounter vis */

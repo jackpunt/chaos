@@ -278,22 +278,21 @@ export class GameState extends GameStateLib {
       }
     },
 
-    /** in table order, place Leader & rest of fighters; movePoints = 2? OR set 2 movesInPlay or click? */
+    /** in table order, place Leader & rest of fighters; initialize 2 movesInPlay from Base to baseRegions */
     DeployLeaders: {
       start: (pndx = this.gunPlayer.index) => {
         this.setCurPlayerNdx(pndx);
-        const plyr = this.curPlayer, baseTile = plyr.panel.baseTile;
-        baseTile.moveCounter.value = 0;
+        const plyr = this.curPlayer;
+        const baseTile = plyr.panel.baseTile;
         plyr.faction.moveFaction(2); // move Fighters to 2 baseTile.baseRegions
         plyr.panel.baseTile.baseRegions?.forEach(hex => {
           plyr.newMoveInPlay(baseTile, hex.ctile!); // DeployLeaders & Fighters
         });
         this.doneButton();
         if(this.isAutoPhase()) {
-          const plyr = this.curPlayer;
           const ldr = plyr.faction.leaders[0];
-          const baseFot = plyr.panel.baseTile.getFoT(plyr);
-          const ctile = plyr.panel.baseTile.baseRegions![0].ctile!;
+          const baseFot = baseTile.getFoT(plyr);
+          const ctile = baseTile.baseRegions![0].ctile!;
           const toFoT = ctile.getFoT(plyr);
           toFoT.addLeader(ldr);
           const fighters = baseFot.fighters;
@@ -316,7 +315,6 @@ export class GameState extends GameStateLib {
           return "must place fighters!"
         } else {
           // isDone:
-          baseTile.moveCounter.value = 0;
           this.gamePlay.endMoveFaction(); //
         }
         return;

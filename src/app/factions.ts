@@ -384,9 +384,13 @@ export class Faction {
       ptb.on(S.click, clickToHarvest, this, true);
       ptb.activate(true);
     }
-    let hdone = 0;
+    const stillHarvestable = () => {
+      return this.allHarvestTiles().filter(tile => tile.prodToken.baseShape.isActive)
+    }
+    this.player.panel.baseTile.harvPoints = hv;
     const checkHarvestDone = () => {
-      if (++hdone >= hv) {
+      if (--this.player.panel.baseTile.harvPoints <= 0 || stillHarvestable().length == 0 ) {
+        this.player.panel.baseTile.harvPoints = -1;
         htiles.forEach(tile => {
           tile.prodToken.baseShape.activate(false, true, false)
           tile.prodToken.baseShape.removeAllEventListeners(S.click); // un-invoked one-shot listeners
@@ -506,7 +510,7 @@ export class Faction {
     gamePlay.movePoints = nMove;
     gamePlay.movePlayer = player;
     const baseTile = player.panel.baseTile;
-    baseTile.moveCounter.value = (nMove);
+    baseTile.moveCounter.value = nMove;
     baseTile.moveCounter.visible = true;
     // set visibity on fot.moveIcon & fot.fighterIcon; set pre-Move state
     player.presence.forEach(fot => { fot.setFighterVis(); fot.setPreMove(); });
@@ -796,7 +800,7 @@ class Dropship extends ChaosMeeple {
   override cantBeMovedBy(player: Player, ctx: DragContext): string | boolean | undefined {
     if (player.facId !== 0) return "Not your Dropship";
     if (!(ctx.gameState.isPhase('Move') && this.player.hasMP))
-        return `No move points: ${this.player.movesLeft} = ${this.player.movesCount} - ${this.player.movesInPlay.length}`;
+        return `No move points: ${this.player.movesLeft} = ${this.gamePlay.movePoints} - ${this.player.movesInPlay.length}`;
     return undefined;
   }
 
@@ -869,7 +873,7 @@ export class Circadian extends Faction {
   // block Circadian Base from all adjacent tiles: (cosmetic; Circadian 'Base' is not accessible)
   // Circadian DropShip parks on an edge between Regions;
   // Circadian Base has TeleGraphic tunnels to each adjacent Region of DropShip.
-  // During 'Move' phase, can load or unload dropship with MovePoint & MoveInPlay. (bi-directional ?!)
+  // During 'Move' phase, can load or unload dropship with a movepoint & MoveInPlay. (bi-directional ?!)
   // At end of 'Move' phase, eject Leader/Fighters with MoveInPlay on each tunnel.
   override afterPlaceBase(baseHex: Hex2, adjRegions: HexPair): void {
     baseHex.forEachLinkHex(hex => !hex.ctile?.isMtn && baseHex.map.placeMtn(baseHex, hex))
@@ -930,7 +934,6 @@ export class Circadian extends Faction {
     const { leaders, fighters } = baseTile.getFoT(plyr);
     if (leaders.length > 0 || fighters > 0) {
       // TODO: (leader.length > 0) if both edge regions have a leader, do not continue
-      baseTile.moveCounter.value = 0;
       plyr.faction.moveFaction(2); // move Fighters to 2 dropship.edges
       plyr.presence.forEach(fot => { fot.setFighterVis(fot.tile == baseTile); fot.setPreMove(); });
       this.dropship.edge?.forEach(hex => {
@@ -946,6 +949,13 @@ export class Circadian extends Faction {
       this.emptyTheDropshipCB = evt as CB;
     }
     return true;   // indicates faction IS Circadian, and CB will (or has been) be invoked
+  }
+
+  override endMove() {
+    // remove Telegraphics created for emptyTheDropship:
+    const fot = this.player.panel.baseTile.getFoT(this.player);
+    const tgs = (fot.tile as SwampTile).teleGraphics;
+    tgs && tgs.forEach(tg => tg.erase());
   }
 
   override endPhase(pName: PhaseName, cb: CB) {
@@ -1080,12 +1090,10 @@ export class Leyrien extends Faction {
   // TODO: Rylach boost Morale if on Plains or Cliffs
   // Note: Ivi may end movement with another Leader
   override endMove() {
-    const fotPres = this.player.fotPresence;
-    fotPres.forEach(fot => {
+    this.player.fotPresence.forEach(fot => {
       // Leyrien: for each potential fHex.ctile, remove & delete any TeleGraphics
-      const tgOfTile = (fot.tile as SwampTile).teleGraphics;
-      tgOfTile?.forEach(tg => tg.parent.removeChild(tg)); // optional deconstruction
-      tgOfTile && (tgOfTile.length = 0);
+      const tgs = (fot.tile as SwampTile).teleGraphics;
+      tgs && tgs.forEach(tg => tg.erase());
     })
   }
 
