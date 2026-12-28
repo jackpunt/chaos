@@ -52,8 +52,8 @@ The gui will generally highlight the legal target locations, and shade the curre
 
 ### Counters and other "cheats"
 
-Left-click a counter (energy, gems, recruits, movePoints) to increment the counter.  
-Ctrl Left-click to decrement. Shift to incr/decr by 10.
+Left-click a counter (energy, gems, recruits, harvest, moves) to increment the counter.  
+Ctrl Left-click to decrement.
 
 Holding down shift before clicking to move will generally override some move/placement constraints.
 
